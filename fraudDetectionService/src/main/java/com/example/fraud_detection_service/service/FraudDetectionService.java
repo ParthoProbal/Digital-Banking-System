@@ -1,11 +1,13 @@
 package com.example.fraud_detection_service.service;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
 import com.example.fraud_detection_service.client.AccountServiceClient;
+import com.example.fraud_detection_service.model.FraudCheckResult;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,5 +29,17 @@ public class FraudDetectionService {
         log.info("Checking Transaction: {} account: {} amount: {} balance: {}",
             transactionId, accountNumber, amount, senderBalance
         );
+
+        FraudCheckResult result = performFraudChecks(accountNumber, amount, senderBalance);
+
+        if(result.isFraud()) {
+            log.info("Suspicious Activity Detected - account {}, reason: {} - requesting OTP verification", accountNumber, result);
+
+            Map<String, Object> verificationEvent = new HashMap<>();
+            verificationEvent.put("transactionId", transactionId);
+            verificationEvent.put("accountNumber", accountNumber);
+            verificationEvent.put("amount", amount);
+            verificationEvent.put("reason", result.getReason());
+        }
     }
 }
