@@ -56,5 +56,42 @@ public class FraudDetectionService {
 
             kafkaTemplate.send(FRAUD_CHECK_CLEAN_RESULT_TOPIC, transactionId, transactionCleanEvent);
         }
+
+
+        
+        
     }
+
+    private FraudCheckResult performFraudChecks(
+        String accountNumber,
+        BigDecimal amount,
+        BigDecimal senderBalance) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'performFraudChecks'");
+
+        // Pattern 1: Velocity Check
+        if(isVelocityExceeded(accountNumber)) {
+            return new FraudCheckResult(
+                true, "Too many transactions in 60 seconds - Velocity Limit Exceeded"
+            );
+        }
+
+        // Pattern 2: Amount Check
+        if(isAmountSuspicious(accountNumber, amount)) {
+            return new FraudCheckResult(
+                true, "Unusual Transaction Amount - exceeds very high amount than your Average"
+            );
+        }
+
+        // Pattern 3: Balance Check
+        if(senderBalance.compareTo(BigDecimal.ZERO) > 0 && isBalanceCheckFailed(senderBalance, amount)) {
+            return new FraudCheckResult(
+                true, "Transaction Exceeded 90% of your account"
+            );
+        }
+
+        return new FraudCheckResult(false, null);
+    }
+
+    
 }
