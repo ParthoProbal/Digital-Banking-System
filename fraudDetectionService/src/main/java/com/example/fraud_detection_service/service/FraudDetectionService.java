@@ -1,9 +1,11 @@
 package com.example.fraud_detection_service.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -27,6 +29,12 @@ public class FraudDetectionService {
     
     @Value("${fraud.max-transactions-per-minute}")
     private int maxTransactionsPerMinute;
+
+    @Value("${fraud.velocity-window-seconds}")
+    private long velocityWindowSeconds;
+
+    @Value("${fraud.suspicious-amount-multiplier}")
+    private double suspiciousAmountMultiplier;
 
     private static final String VERIFICATION_REQUIRED_TOPIC = "verification.required";
     private static final String FRAUD_CHECK_CLEAN_RESULT_TOPIC = "fraud.check.clean";
@@ -103,12 +111,37 @@ public class FraudDetectionService {
         Long count = redisTemplate.opsForValue().increment(key);
 
         if(count != null && count == 1) {
-            redisTemplate.expire(key, 60, TimeUnit.SECONDS);
+            redisTemplate.expire(key, Duration.ofSeconds(velocityWindowSeconds));
         }
 
         log.info("Velocity check - account: {} count: {}/{}", accountNumber, count, maxTransactionsPerMinute);
 
         return count != null && count > maxTransactionsPerMinute;
+    }
+
+    private boolean isAmountSuspicious(String accountNumber, BigDecimal amount) {
+        String avgKey = "fraud:avg_amount" + accountNumber;
+        String avgStr = redisTemplate.opsForValue().get(avgKey);
+
+        if(avgStr == null) {
+            redisTemplate.opsForValue().set(avgKey, amount.toString());
+            return false;
+        }
+
+        BigDecimal avgAmount = new BigDecimal(avgStr);
+        BigDecimal threshold = avgAmount.multiply(
+            BigDecimal.valueOf(suspiciousAmountMultiplier)
+        );
+
+        BigDecimal newAvg = avgAmount.add(amount).divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
+
+        redisTemplate.opsForValue().set(avgKey, newAvg.toString());
+
+        log.info("Amount check - amount: {} threshold: {} suspicious: {}",
+            amount, threshold, amount.compareTo(threshold) > 0
+        );
+
+        return amount.compareTo(threshold) > 0;
     }
 
     

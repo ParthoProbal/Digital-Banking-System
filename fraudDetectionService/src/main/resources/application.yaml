@@ -1,2 +1,4 @@
 fraud:
   max-transactions-per-minute: 5
+  velocity-window-seconds: 60
+  suspicious-amount-multiplier: 5
