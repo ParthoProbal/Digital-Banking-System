@@ -3,7 +3,10 @@ package com.example.fraud_detection_service.service;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +23,10 @@ public class FraudDetectionService {
 
     private final AccountServiceClient accountServiceClient;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final RedisTemplate<String, String> redisTemplate;
+    
+    @Value("${fraud.max-transactions-per-minute}")
+    private int maxTransactionsPerMinute;
 
     private static final String VERIFICATION_REQUIRED_TOPIC = "verification.required";
     private static final String FRAUD_CHECK_CLEAN_RESULT_TOPIC = "fraud.check.clean";
@@ -66,8 +73,6 @@ public class FraudDetectionService {
         String accountNumber,
         BigDecimal amount,
         BigDecimal senderBalance) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'performFraudChecks'");
 
         // Pattern 1: Velocity Check
         if(isVelocityExceeded(accountNumber)) {
@@ -91,6 +96,19 @@ public class FraudDetectionService {
         }
 
         return new FraudCheckResult(false, null);
+    }
+
+    private boolean isVelocityExceeded(String accountNumber) {
+        String key = "fraud:velocity" + accountNumber;
+        Long count = redisTemplate.opsForValue().increment(key);
+
+        if(count != null && count == 1) {
+            redisTemplate.expire(key, 60, TimeUnit.SECONDS);
+        }
+
+        log.info("Velocity check - account: {} count: {}/{}", accountNumber, count, maxTransactionsPerMinute);
+
+        return count != null && count > maxTransactionsPerMinute;
     }
 
     
