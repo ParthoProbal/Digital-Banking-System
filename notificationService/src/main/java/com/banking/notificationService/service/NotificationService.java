@@ -1,5 +1,48 @@
 package com.banking.notificationService.service;
 
+import java.util.Map;
+
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.stereotype.Service;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Service 
+@Slf4j 
 public class NotificationService {
 
+    @KafkaListener(topics = "transaction.otp.generated")
+    public void consumeOtpGenerated(
+        @Payload Map <String, Object> payload
+    ) {
+        try {
+            String accountNumber = (String) payload.get("accountNumber");
+            String otp = (String) payload.get("otp");
+            String transactionId = (String) payload.get("transactionId");
+            String amount = payload.get("amount").toString();
+            String reason = (String) payload.get("reason");
+
+            sendAlert(
+                accountNumber,
+                "TRANSACTION VERIFICATION REQUIRED",
+                String.format(
+                    """
+                    Suspicious Activity detected on your Account.
+                    Reason: %s
+                    A Transaction of %s is pending Verification.
+                    Your OTP is: %s, valid for 5 minutes.
+                    If this wasn't you - Ignore this message.
+                    """
+                )
+            );
+        } catch (Exception e) {
+            log.error("Error send OTP notificaition: {}", e.getMessage());
+        }
+
+        
+    }
+    private void sendAlert(String accountNumber, String subject, String message) {
+
+    }
 }
