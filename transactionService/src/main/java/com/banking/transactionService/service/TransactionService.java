@@ -229,4 +229,19 @@ public class TransactionService {
         );
     }
 
+    public void processCleanResult(String transactionID) {
+        Transaction transaction = transactionRepository.findById(transactionID)
+        .orElseThrow(()-> new RuntimeException(
+            "Transaction not Found: " + transactionID 
+        ));
+
+        // Idempotency Guard
+        if(transaction.getStatus() != TransactionStatus.PROCESSING) {
+            log.warn("Transaction {} NOT PROCESSING - skipping", transactionID);
+            return;
+        }
+
+        completeTransaction(transaction);
+    }
+
 }
