@@ -84,4 +84,11 @@ public class TransactionEventConsumer {
             log.error("Error Handling verification required: {}", e.getMessage());
         }
     }
+
+    @KafkaListener(topics = "fraud.check.clean")
+    public void consumeFraudCheckClean(
+        @Payload Map <String, Object> payload
+    ) {
+
+    }
 }
