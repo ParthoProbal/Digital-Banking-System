@@ -23,3 +23,6 @@
 **/*sslcommerz*.txt
 **/secrets/
 **/credentials/
+**/application.yaml
+**/application.yml
+docker-compose.yml
