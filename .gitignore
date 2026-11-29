@@ -1,28 +1,28 @@
 **/.vscode/
 
 # Environment & credential files (matched at any directory depth)
-**/.env
-**/.env.*
-**/application-local.*
-**/application-secret.*
-**/application-secrets.*
-**/*secret*.yml
-**/*secret*.yaml
-**/*secret*.properties
-**/*secret*.json
-**/*secret*.txt
-**/*credential*.yml
-**/*credential*.yaml
-**/*credential*.properties
-**/*credential*.json
-**/*credential*.txt
-**/*sslcommerz*.yml
-**/*sslcommerz*.yaml
-**/*sslcommerz*.properties
-**/*sslcommerz*.json
-**/*sslcommerz*.txt
-**/secrets/
-**/credentials/
-**/application.yaml
-**/application.yml
-docker-compose.yml
+# **/.env
+# **/.env.*
+# **/application-local.*
+# **/application-secret.*
+# **/application-secrets.*
+# **/*secret*.yml
+# **/*secret*.yaml
+# **/*secret*.properties
+# **/*secret*.json
+# **/*secret*.txt
+# **/*credential*.yml
+# **/*credential*.yaml
+# **/*credential*.properties
+# **/*credential*.json
+# **/*credential*.txt
+# **/*sslcommerz*.yml
+# **/*sslcommerz*.yaml
+# **/*sslcommerz*.properties
+# **/*sslcommerz*.json
+# **/*sslcommerz*.txt
+# **/secrets/
+# **/credentials/
+# **/application.yaml
+# **/application.yml
+# docker-compose.yml
