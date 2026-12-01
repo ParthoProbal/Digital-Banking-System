@@ -1,10 +1,12 @@
 package com.banking.paymentService.service;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -24,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor 
 public class PaymentService {
     private final PaymentRepository paymentRepository;
+    private final KafkaTemplate <String, Object> kafkaTemplate;
 
 
     @Value("${sslcommerz.store-id}")
@@ -108,5 +111,57 @@ public class PaymentService {
                 savedPayment.getStatus().name(),
                 gatewayUrl
         );
+    }
+
+    public void handleWebhook(Map <String, String> payload) {
+        String status = payload.get("status");
+        log.info("Received sslCommerz webhook, status: {}, tran_id: {}", status, payload.get("tran_id"));
+        
+        if ("VALID".equals(status) || "VALIDATED".equals(status)) {
+                handlePaymentSuccess(payload);
+        } else if ("FAILED".equals(status) || "CANCELLED".equals(status)) {
+                handlePaymentFailure(payload);
+        }
+    }
+
+    private void handlePaymentSuccess(Map<String, String> payload) {
+        try {
+            String tranId = payload.get("tran_id");
+            String valId = payload.get("val_id");
+
+            Map<?, ?> validationResponse = RestClient.create()
+                    .get()
+                    .uri("https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php?val_id={valId}&store_id={storeId}&store_passwd={storePasswd}&format=json",
+                            valId, store_id, store_password)
+                    .retrieve()
+                    .body(Map.class);
+
+            String validatedStatus = validationResponse != null ? String.valueOf(validationResponse.get("status")) : null;
+            if (!"VALID".equals(validatedStatus) && !"VALIDATED".equals(validatedStatus)) {
+                throw new RuntimeException("SSLCommerz validation failed for tran_id: " + tranId);
+            }
+
+            Payment payment = paymentRepository.findBySslcommerzTranId(tranId)
+                    .orElseThrow(() -> new RuntimeException("Payment not found for tran_id: " + tranId));
+
+            payment.setSslcommerzValId(valId);
+            payment.setStatus(PaymentStatus.COMPLETED);
+            paymentRepository.save(payment);
+
+            // Publish Event to Kafka
+            Map <String, Object> event = new HashMap<>();
+            event.put("paymentId", payment.getId());
+            event.put("accountNumber", payment.getAccountNumber());
+            event.put("amount", payment.getAmount());
+            event.put("sslcommerzTranId", tranId);
+            event.put("currency", payment.getCurrency());
+            event.put("sslcommerzValId", payment.getSslcommerzValId());
+
+            kafkaTemplate.send(PAYMENT_COMPLETED_TOPIC, payment.getId(), event);
+            log.info("Payment completed: {}", payment.getId());
+
+        } catch (Exception e) {
+            log.error("Error processing SSLCommerz payment success: {}", e.getMessage());
+        }
     }
 }
