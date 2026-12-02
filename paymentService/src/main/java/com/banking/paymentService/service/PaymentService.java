@@ -144,6 +144,8 @@ public class PaymentService {
             Payment payment = paymentRepository.findBySslcommerzTranId(tranId)
                     .orElseThrow(() -> new RuntimeException("Payment not found for tran_id: " + tranId));
 
+            if(payment.getStatus() == PaymentStatus.COMPLETED) {return;}
+
             payment.setSslcommerzValId(valId);
             payment.setStatus(PaymentStatus.COMPLETED);
             paymentRepository.save(payment);
@@ -162,6 +164,42 @@ public class PaymentService {
 
         } catch (Exception e) {
             log.error("Error processing SSLCommerz payment success: {}", e.getMessage());
+        }
+    }
+    
+    private void handlePaymentFailure(Map <String, String> payload) {
+        try {
+            String tranId = payload.get("tran_id");
+            
+            Payment payment = paymentRepository.findBySslcommerzTranId(tranId)
+            .orElseThrow(() -> new RuntimeException("Payment not found for tran_id: " + tranId));
+
+            if(payment.getStatus() == PaymentStatus.COMPLETED) {return;}
+            
+            payment.setStatus(PaymentStatus.FAILED);
+            
+            String failureReason = payload.get("error");
+            if (failureReason == null || failureReason.isBlank()) {
+                failureReason = "Payment " + payload.get("status");
+            }
+
+            payment.setFailureReason(failureReason);
+            paymentRepository.save(payment);
+            
+            // Publish Event to Kafka
+            Map <String, Object> event = new HashMap<>();
+            event.put("paymentId", payment.getId());
+            event.put("accountNumber", payment.getAccountNumber());
+            event.put("amount", payment.getAmount());
+            event.put("sslcommerzTranId", tranId);
+            event.put("currency", payment.getCurrency());
+            event.put("reason", payment.getFailureReason());
+
+            kafkaTemplate.send(PAYMENT_FAILED_TOPIC, payment.getId(), event);
+            log.info("Payment failed: {}", payment.getId());
+            
+        } catch(Exception e) {
+            log.error("Error processing SSLCommerz payment failure: {}", e.getMessage());
         }
     }
 }
