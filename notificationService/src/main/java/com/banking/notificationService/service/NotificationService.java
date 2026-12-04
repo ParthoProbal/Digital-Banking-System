@@ -153,6 +153,29 @@ public class NotificationService {
         }
     }
 
+    @KafkaListener(topics = "payment.failed")
+    public void consumePaymentFailed(
+        @Payload Map<String, Object> payload
+    ) {
+        try {
+            String accountNumber = (String) payload.get("accountNumber");
+            String amount = payload.get("amount").toString();
+
+            sendAlert(
+                accountNumber,
+                "PAYMENT FAILED",
+                String.format(
+                    """
+                    Your Payment of %s could not be Processed.
+                    Please try again or contact Support
+                    """, amount
+                )
+            );
+
+        } catch (Exception e) {
+            log.error("Error Sending Payment Failure Notification: {}", e.getMessage());
+        }
+    }
 
     private void sendAlert(String accountNumber, String subject, String message) {
 
