@@ -78,6 +78,29 @@ public class NotificationService {
         }
     }
 
+    public void consumeFraudDetected(
+        @Payload Map<String, Object> payload
+    ) {
+        try {
+            String accountNumber = (String) payload.get("accountNumber");
+            String reason = (String) payload.get("reason");
+
+            sendAlert(
+                accountNumber,
+                "SUSPICIOUS ACTIVITY DETECTED",
+                String.format(
+                    """
+                    Your account %s has been Blocked.
+                    Reason: %s.
+                    Please contact your Bank Immediately
+                    """, accountNumber, reason
+                )
+            );
+        } catch (Exception e) {
+            log.error("Error sending Fraud Alert: {}", e.getMessage());
+        }
+    }
+
 
 
     private void sendAlert(String accountNumber, String subject, String message) {
