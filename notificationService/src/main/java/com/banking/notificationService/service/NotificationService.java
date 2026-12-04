@@ -8,8 +8,8 @@ import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
 
-@Service 
-@Slf4j 
+@Service
+@Slf4j
 public class NotificationService {
 
     @KafkaListener(topics = "transaction.otp.generated")
@@ -46,7 +46,7 @@ public class NotificationService {
     public void consumeTransactionCompleted(
         @Payload Map <String, Object> payload
     ) {
-
+        
         try {
             String senderAccount = (String) payload.get("senderAccountNumber");
             String receiverAccount = (String) payload.get("receiverAccountNumber");
@@ -58,26 +58,28 @@ public class NotificationService {
                 "DEBIT ALERT",
                 String.format(
                     """
-                    %s debited from account %s
-                    """, amount, senderAccount
-                )
-            );
+                        %s debited from account %s
+                        """, amount, senderAccount
+                    )
+                );
                 
-            // CREDIT ALERT
-            sendAlert(
-                senderAccount,
-                "CREDIT ALERT",
-                String.format(
-                    """
-                    %s credited to account %s
-                    """, amount, receiverAccount
-                )
-            );
-        } catch(Exception e) {
-            log.error("Error sending transaction notification: {}", e.getMessage());
-        }
-    }
-
+                // CREDIT ALERT
+                sendAlert(
+                    senderAccount,
+                    "CREDIT ALERT",
+                    String.format(
+                        """
+                            %s credited to account %s
+                            """, amount, receiverAccount
+                        )
+                    );
+                } catch(Exception e) {
+                    log.error("Error sending transaction notification: {}", e.getMessage());
+                }
+            }
+            
+            
+    @KafkaListener(topics = "fraud.detected")
     public void consumeFraudDetected(
         @Payload Map<String, Object> payload
     ) {
@@ -127,6 +129,29 @@ public class NotificationService {
         }
     }
 
+    @KafkaListener(topics = "payment.completed")
+    public void consumePaymentCompleted(
+        @Payload Map <String, Object> payload
+    ) {
+        try {
+            String accountNumber = (String) payload.get("accountNumber");
+            String amount = payload.get("amount").toString();
+
+            sendAlert(
+                accountNumber,
+                "PAYMENT SUCCESSFUL",
+                String.format(
+                    """
+                    Payment of %s BDT completed.
+                    SslCommerz Transaction ID: %s
+                    """, amount, payload.get("sslcommerzTranId")
+                )
+            );
+
+        } catch (Exception e) {
+            log.error("Error sending Payment Notification: {}", e.getMessage());
+        }
+    }
 
 
     private void sendAlert(String accountNumber, String subject, String message) {
