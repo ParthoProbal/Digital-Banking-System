@@ -101,6 +101,32 @@ public class NotificationService {
         }
     }
 
+    @KafkaListener(topics = "transaction.refunded")
+    public void consumeTransactionRefunded(
+        @Payload Map <String, Object> payload
+    ) {
+        try {
+            String senderAccount = (String) payload.get("senderAccountNumber");
+            String amount = payload.get("amount").toString();
+            String reason = (String) payload.get("reason");
+
+            sendAlert(
+                senderAccount,
+                "REFUND PROCESSED",
+                String.format(
+                    """
+                    Your Transaction of %s has been Cancelled.
+                    Reason: %s.
+                    %s has been refunded to account %s
+                    """, amount, reason, amount, senderAccount
+                )
+            );
+
+        } catch(Exception e) {
+            log.error("Error sending Refund notification: {}", e.getMessage());
+        }
+    }
+
 
 
     private void sendAlert(String accountNumber, String subject, String message) {
