@@ -65,7 +65,7 @@ public class NotificationService {
                 
                 // CREDIT ALERT
                 sendAlert(
-                    senderAccount,
+                    receiverAccount,
                     "CREDIT ALERT",
                     String.format(
                         """
