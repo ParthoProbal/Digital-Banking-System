@@ -1,5 +1,6 @@
 package com.banking.paymentService.controller;
 
+import java.net.URI;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -7,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,5 +43,25 @@ public class PaymentController {
     ) {
         paymentService.handleWebhook(payload);
         return ResponseEntity.ok("Webhook processed");
+    }
+
+    @RequestMapping(value = "/success", method = {RequestMethod.POST, RequestMethod.GET})
+    public ResponseEntity<Void> handleSuccess(@RequestParam Map<String, String> payload) {
+        if (payload != null && payload.containsKey("tran_id")) {
+            paymentService.handleWebhook(payload);
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create("http://localhost:5500/?payment=success"))
+                .build();
+    }
+
+    @RequestMapping(value = {"/fail", "/cancel"}, method = {RequestMethod.POST, RequestMethod.GET})
+    public ResponseEntity<Void> handleFailOrCancel(@RequestParam Map<String, String> payload) {
+        if (payload != null && payload.containsKey("tran_id")) {
+            paymentService.handleWebhook(payload);
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create("http://localhost:5500/?payment=fail"))
+                .build();
     }
 }
