@@ -1,6 +1,14 @@
 const submitBtn = document.getElementById("submit-btn");
+const statusBanner = document.getElementById("status-banner");
 const errorBox = document.getElementById("error-box");
 const resultBox = document.getElementById("result-box");
+
+export function showPaymentStatus(isSuccess, message) {
+  statusBanner.textContent = message;
+  statusBanner.className = isSuccess
+    ? "text-xs rounded-lg p-3 border bg-emerald-950/60 border-emerald-800 text-emerald-200"
+    : "text-xs rounded-lg p-3 border bg-red-950/60 border-red-800 text-red-200";
+}
 
 export function setLoading(isLoading) {
   submitBtn.disabled = isLoading;

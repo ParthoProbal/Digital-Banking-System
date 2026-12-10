@@ -17,9 +17,9 @@
     <form id="payment-form" class="space-y-4">
       <div>
         <label for="apiBaseUrl" class="block text-xs font-medium text-slate-400 mb-1">Backend Target</label>
-        <select id="apiBaseUrl" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+        <select id="apiBaseUrl" autocomplete="off" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="http://localhost:8080" selected>API Gateway (http://localhost:8080)</option>
           <option value="http://localhost:8083">Payment Service (http://localhost:8083)</option>
-          <option value="http://localhost:8080">API Gateway (http://localhost:8080)</option>
         </select>
       </div>
 
@@ -65,6 +65,8 @@
         Create Payment Order
       </button>
     </form>
+
+    <div id="status-banner" class="hidden text-xs rounded-lg p-3 border"></div>
 
     <div id="error-box" class="hidden bg-red-950/60 border border-red-800 text-red-200 text-xs rounded-lg p-3"></div>
 

@@ -1,11 +1,31 @@
 import { DEFAULT_API_BASE_URL } from "./config.js";
 import { createPaymentOrder } from "./api.js";
-import { clearMessages, setLoading, showError, showOrderResult } from "./ui.js";
+import { clearMessages, setLoading, showError, showOrderResult, showPaymentStatus } from "./ui.js";
 
 const form = document.getElementById("payment-form");
 const baseUrlSelect = document.getElementById("apiBaseUrl");
 
 baseUrlSelect.value = DEFAULT_API_BASE_URL;
+
+function handlePaymentCallback() {
+  const path = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get("payment") || params.get("status");
+
+  if (path.endsWith("/payments/success") || status === "success") {
+    showPaymentStatus(true, "Payment succeeded! Refreshing...");
+    setTimeout(() => {
+      window.location.href = "/";
+    }, 2000);
+  } else if (path.endsWith("/payments/fail") || status === "fail") {
+    showPaymentStatus(false, "Payment failed! Refreshing...");
+    setTimeout(() => {
+      window.location.href = "/";
+    }, 2000);
+  }
+}
+
+handlePaymentCallback();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
