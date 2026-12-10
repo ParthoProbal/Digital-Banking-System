@@ -63,6 +63,18 @@ services:
     networks:
       - banking-network
 
+  frontend:
+    image: python:3.12-alpine
+    container_name: frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5500:5500"
+    command: python -m http.server 5500
+    networks:
+      - banking-network
+
 volumes:
   mysql-data:
 
