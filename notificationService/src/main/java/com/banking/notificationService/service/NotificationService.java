@@ -33,7 +33,8 @@ public class NotificationService {
                     A Transaction of %s is pending Verification.
                     Your OTP is: %s, valid for 5 minutes.
                     If this wasn't you - Ignore this message.
-                    """
+                    """,
+                    reason, amount, otp
                 )
             );
         } catch (Exception e) {
