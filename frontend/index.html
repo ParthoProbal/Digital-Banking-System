@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSLCommerz Payment Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+  <main class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg space-y-5">
+    <header class="border-b border-slate-800 pb-4">
+      <h1 class="text-xl font-semibold text-white">SSLCommerz Payment Test</h1>
+      <p class="text-xs text-slate-400 mt-1">Basic frontend to test <code class="text-emerald-400">/api/v1/payments/create-order</code></p>
+    </header>
+
+    <form id="payment-form" class="space-y-4">
+      <div>
+        <label for="apiBaseUrl" class="block text-xs font-medium text-slate-400 mb-1">Backend Target</label>
+        <select id="apiBaseUrl" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="http://localhost:8083">Payment Service (http://localhost:8083)</option>
+          <option value="http://localhost:8080">API Gateway (http://localhost:8080)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="accountNumber" class="block text-xs font-medium text-slate-300 mb-1">Account Number *</label>
+        <input
+          id="accountNumber"
+          type="text"
+          required
+          placeholder="e.g. ACC-1001"
+          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+        />
+      </div>
+
+      <div>
+        <label for="amount" class="block text-xs font-medium text-slate-300 mb-1">Amount (BDT) *</label>
+        <input
+          id="amount"
+          type="number"
+          step="0.01"
+          min="1"
+          required
+          placeholder="e.g. 500"
+          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+        />
+      </div>
+
+      <div>
+        <label for="description" class="block text-xs font-medium text-slate-300 mb-1">Description</label>
+        <input
+          id="description"
+          type="text"
+          placeholder="Optional deposit note"
+          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+        />
+      </div>
+
+      <button
+        id="submit-btn"
+        type="submit"
+        class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-2.5 rounded-lg text-sm transition"
+      >
+        Create Payment Order
+      </button>
+    </form>
+
+    <div id="error-box" class="hidden bg-red-950/60 border border-red-800 text-red-200 text-xs rounded-lg p-3"></div>
+
+    <section id="result-box" class="hidden bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium text-slate-400">Order Created</span>
+        <span id="res-status" class="text-xs px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300"></span>
+      </div>
+
+      <dl class="text-xs space-y-1.5 text-slate-300">
+        <div class="flex justify-between gap-2">
+          <dt class="text-slate-500">Payment ID:</dt>
+          <dd id="res-payment-id" class="font-mono truncate"></dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-slate-500">Tran ID:</dt>
+          <dd id="res-tran-id" class="font-mono truncate"></dd>
+        </div>
+        <div class="flex justify-between gap-2">
+          <dt class="text-slate-500">Amount:</dt>
+          <dd id="res-amount" class="font-mono"></dd>
+        </div>
+      </dl>
+
+      <a
+        id="gateway-link"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="block text-center w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 rounded-lg text-sm transition"
+      >
+        Open SSLCommerz Checkout &rarr;
+      </a>
+    </section>
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
