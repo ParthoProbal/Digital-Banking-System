@@ -1,0 +1,17 @@
+# Docker files
+Dockerfile
+.dockerignore
+
+# Git & docs
+.git/
+.gitignore
+*.md
+
+# IDE / editor files
+.idea/
+.vscode/
+
+# Logs & local environment files
+*.log
+.env
+*.env
