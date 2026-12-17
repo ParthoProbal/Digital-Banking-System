@@ -1,0 +1,179 @@
+version: '3.8'
+
+services:
+  apiGateway:
+    image: parthoprobal/api-gateway:v0.1.0-alpha.1
+    container_name: apiGateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_ROUTES_0_URI: http://accountService:8081
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_ROUTES_1_URI: http://transactionService:8082
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_ROUTES_2_URI: http://paymentService:8083
+    depends_on:
+      - redis
+      - accountService
+      - transactionService
+      - paymentService
+    restart: on-failure
+    networks:
+      - banking-network
+
+  accountService:
+    image: parthoprobal/account-service:v0.1.0-alpha.1
+    container_name: accountService
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/account_db?createDatabaseIfNotExist=true
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      - mysql
+      - kafka
+    restart: on-failure
+    networks:
+      - banking-network
+
+  transactionService:
+    image: parthoprobal/transaction-service:v0.1.0-alpha.1
+    container_name: transactionService
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/transaction_db?createDatabaseIfNotExist=true
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ACCOUNT_SERVICE_URL: http://accountService:8081
+    depends_on:
+      - redis
+      - mysql
+      - kafka
+      - accountService
+    restart: on-failure
+    networks:
+      - banking-network
+
+  paymentService:
+    image: parthoprobal/payment-service:v0.1.0-alpha.1
+    container_name: paymentService
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/payment_db?createDatabaseIfNotExist=true
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SSLCOMMERZ_STORE_ID: ${SSLCOMMERZ_STORE_ID}
+      SSLCOMMERZ_STORE_PASSWORD: ${SSLCOMMERZ_STORE_PASSWORD}
+    depends_on:
+      - mysql
+      - kafka
+    restart: on-failure
+    networks:
+      - banking-network
+
+  fraudDetectionService:
+    image: parthoprobal/fraud-detection-service:v0.1.0-alpha.1
+    container_name: fraudDetectionService
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ACCOUNT_SERVICE_URL: http://accountService:8081
+    depends_on:
+      - redis
+      - kafka
+      - accountService
+    restart: on-failure
+    networks:
+      - banking-network
+
+  notificationService:
+    image: parthoprobal/notification-service:v0.1.0-alpha.1
+    container_name: notificationService
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      - kafka
+    restart: on-failure
+    networks:
+      - banking-network
+
+  frontend:
+    image: parthoprobal/digital-banking-system-frontend:v0.1.0-alpha.1
+    container_name: dbsFrontend
+    ports:
+      - "5500:80"
+    depends_on:
+      - apiGateway
+    restart: on-failure
+    networks:
+      - banking-network
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - banking-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - banking-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: always
+    ports:
+      - "9090:80"
+    environment:
+      PMA_HOST: mysql
+    depends_on:
+      - mysql
+    networks:
+      - banking-network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - banking-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - banking-network
+
+volumes:
+  mysql-data:
+
+networks:
+  banking-network:
+    driver: bridge
