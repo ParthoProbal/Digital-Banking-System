@@ -1,0 +1,27 @@
+# Local Maven build output (Stage 1 builds this fresh inside the container)
+target/
+
+# Docker files
+Dockerfile
+.dockerignore
+
+# Git & docs
+.git/
+.gitignore
+*.md
+
+# Windows-only Maven wrapper (Linux container uses mvnw)
+mvnw.cmd
+
+# IDE / editor files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Logs & local environment secrets
+*.log
+.env
+*.env
