@@ -1,0 +1,88 @@
+kind: StatefulSet
+apiVersion: apps/v1
+metadata:
+  name: infrastructure
+  namespace: banking
+
+spec:
+  serviceName: infrastructure
+  replicas: 1
+  selector:
+    matchLabels:
+      app: infrastructure
+
+  template:
+    metadata:
+      name: infrastructure-pod
+      labels:
+        app: infrastructure
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: root
+          volumeMounts:
+            - name: db-storage
+              mountPath: /var/lib/mysql
+              subPath: mysql
+
+        - name: redis
+          image: redis:latest
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: db-storage
+              mountPath: /data
+              subPath: redis
+
+        - name: zookeeper
+          image: confluentinc/cp-zookeeper:7.4.0
+          ports:
+            - containerPort: 2181
+          env:
+            - name: ZOOKEEPER_CLIENT_PORT
+              value: "2181"
+            - name: ZOOKEEPER_TICK_TIME
+              value: "2000"
+          volumeMounts:
+            - name: db-storage
+              mountPath: /var/lib/zookeeper/data
+              subPath: zookeeper/data
+            - name: db-storage
+              mountPath: /var/lib/zookeeper/log
+              subPath: zookeeper/log
+
+        - name: kafka
+          image: confluentinc/cp-kafka:7.4.0
+          ports:
+            - containerPort: 9092
+            - containerPort: 29092
+          env:
+            - name: KAFKA_BROKER_ID
+              value: "1"
+            - name: KAFKA_ZOOKEEPER_CONNECT
+              value: localhost:2181
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: PLAINTEXT
+            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+              value: "1"
+            - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+              value: "true"
+          volumeMounts:
+            - name: db-storage
+              mountPath: /var/lib/kafka/data
+              subPath: kafka
+
+      volumes:
+        - name: db-storage
+          persistentVolumeClaim:
+            claimName: db-pvc

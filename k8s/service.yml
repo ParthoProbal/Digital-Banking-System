@@ -1,0 +1,64 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: fdp-ms-service
+  namespace: banking
+spec:
+  selector:
+    app: microservices
+  ports:
+    - name: gateway
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+
+    - name: frontend
+      protocol: TCP
+      port: 80
+      targetPort: 80
+  type: ClusterIP
+
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: mysql
+  namespace: banking
+spec:
+  selector:
+    app: infrastructure
+  ports:
+    - protocol: TCP
+      port: 3306
+      targetPort: 3306
+  type: ClusterIP
+
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: redis
+  namespace: banking
+spec:
+  selector:
+    app: infrastructure
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379
+  type: ClusterIP
+
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: kafka
+  namespace: banking
+spec:
+  selector:
+    app: infrastructure
+  ports:
+    - protocol: TCP
+      port: 29092
+      targetPort: 29092
+  type: ClusterIP

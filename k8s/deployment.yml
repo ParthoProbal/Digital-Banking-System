@@ -1,0 +1,104 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: microservices-deployment
+  namespace: banking
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: microservices
+
+  template:
+    metadata:
+      name: microservices-pod
+      labels:
+        app: microservices
+    spec:
+      initContainers:
+        - name: wait-for-infrastructure
+          image: busybox:1.36
+          command:
+            [
+              "sh",
+              "-c",
+              "until nc -z mysql 3306 && nc -z redis 6379 && nc -z kafka 29092; do echo waiting for infrastructure; sleep 2; done",
+            ]
+      containers:
+        - name: api-gateway
+          image: parthoprobal/api-gateway:v0.1.0-alpha.1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_DATA_REDIS_HOST
+              value: redis
+
+        - name: account-service
+          image: parthoprobal/account-service:v0.1.0-alpha.1
+          ports:
+            - containerPort: 8081
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/account_db?createDatabaseIfNotExist=true
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:29092
+
+        - name: transaction-service
+          image: parthoprobal/transaction-service:v0.1.0-alpha.1
+          ports:
+            - containerPort: 8082
+          env:
+            - name: SPRING_DATA_REDIS_HOST
+              value: redis
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/transaction_db?createDatabaseIfNotExist=true
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:29092
+            - name: ACCOUNT_SERVICE_URL
+              value: http://localhost:8081
+
+        - name: payment-service
+          image: parthoprobal/payment-service:v0.1.0-alpha.1
+          ports:
+            - containerPort: 8083
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/payment_db?createDatabaseIfNotExist=true
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:29092
+            - name: SSLCOMMERZ_STORE_ID
+              valueFrom:
+                secretKeyRef:
+                  name: banking-secrets
+                  key: SSLCOMMERZ_STORE_ID
+            - name: SSLCOMMERZ_STORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: banking-secrets
+                  key: SSLCOMMERZ_STORE_PASSWORD
+
+        - name: fraud-detection-service
+          image: parthoprobal/fraud-detection-service:v0.1.0-alpha.1
+          ports:
+            - containerPort: 8084
+          env:
+            - name: SPRING_DATA_REDIS_HOST
+              value: redis
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:29092
+            - name: ACCOUNT_SERVICE_URL
+              value: http://localhost:8081
+
+        - name: notification-service
+          image: parthoprobal/notification-service:v0.1.0-alpha.1
+          ports:
+            - containerPort: 8085
+          env:
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:29092
+
+        - name: frontend
+          image: parthoprobal/digital-banking-system-frontend:v0.1.0-alpha.1
+          ports:
+            - containerPort: 80
