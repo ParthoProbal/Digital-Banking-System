@@ -1,7 +1,7 @@
 kind: Service
 apiVersion: v1
 metadata:
-  name: fdp-ms-service
+  name: internal-gateway
   namespace: banking
 spec:
   selector:
@@ -11,7 +11,18 @@ spec:
       protocol: TCP
       port: 8080
       targetPort: 8080
+  type: ClusterIP
 
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: frontend-gateway
+  namespace: banking
+spec:
+  selector:
+    app: microservices
+  ports:
     - name: frontend
       protocol: TCP
       port: 80
