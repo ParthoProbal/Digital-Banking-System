@@ -21,4 +21,11 @@ run kubectl apply -f ./k8s/statefulset.yml
 run kubectl apply -f ./k8s/deployment.yml
 
 run kubectl apply -f "./k8s/service.yml"
-run kubectl port-forward -n banking service/fdp-ms-service 5500:80 9090:8080 --address=127.0.0.1
+
+run kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+
+run kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
+
+run kubectl apply -f "./k8s/ingress.yml"
+
+kubectl port-forward service/ingress-nginx-controller -n ingress-nginx 6969:80 --address=127.0.0.1
